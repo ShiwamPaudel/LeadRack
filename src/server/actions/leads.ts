@@ -1,13 +1,13 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
-import { auditLogs, followUps, leadActivities, leadNotes, leads, leadStages, notifications } from "@/lib/db/schema";
+import { auditLogs, followUps, leadActivities, leadNotes, leads, leadStages, notifications, studentNotifications } from "@/lib/db/schema";
 import { canEditLead, canManage, canViewLead } from "@/lib/permissions";
-import { calculateLeadScore, temperatureFromScore } from "@/lib/scoring";
+import { calculateLeadScore } from "@/lib/scoring";
 import { followUpSchema, leadSchema, lostLeadSchema, noteSchema } from "@/lib/validations/lead";
 import { id } from "@/lib/utils";
 import { getDuplicateLead } from "@/server/queries/leads";
@@ -55,6 +55,36 @@ async function audit(input: { organizationId: string; actorId: string; action: s
   });
 }
 
+async function queueStudentPipelineNotification(input: {
+  organizationId: string;
+  organizationName: string;
+  leadId: string;
+  leadName: string;
+  stageId: string;
+  recipientEmail?: string | null;
+  type: "pipeline_started" | "pipeline_stage_changed";
+}) {
+  if (!input.recipientEmail) return;
+  const stages = await db.select().from(leadStages).where(eq(leadStages.organizationId, input.organizationId)).orderBy(asc(leadStages.position));
+  const currentIndex = stages.findIndex((stage) => stage.id === input.stageId);
+  const current = stages[currentIndex];
+  if (!current) return;
+  const upcoming = stages.slice(currentIndex + 1, currentIndex + 4).map((stage) => stage.name);
+  const nextSteps = upcoming.length ? upcoming.join(", ") : "Final review by our counseling team";
+
+  await db.insert(studentNotifications).values({
+    id: id("student_notification"),
+    organizationId: input.organizationId,
+    leadId: input.leadId,
+    stageId: input.stageId,
+    type: input.type,
+    recipientEmail: input.recipientEmail,
+    subject: `${input.organizationName}: ${current.name}`,
+    body: `Hi ${input.leadName}, your application journey is currently at "${current.name}". Upcoming steps: ${nextSteps}.`,
+    status: "queued",
+  });
+}
+
 export async function createLead(formData: FormData): Promise<MutationResult> {
   const user = await requireUser();
   if (user.role === "viewer") return { ok: false, message: "Viewers cannot create leads." };
@@ -89,7 +119,6 @@ export async function createLead(formData: FormData): Promise<MutationResult> {
     stageId: parsed.data.stageId,
     assignedToId: emptyToNull(parsed.data.assignedToId),
     priority: parsed.data.priority,
-    temperature: temperatureFromScore(score),
     leadScore: score,
     interestedCountry: emptyToNull(parsed.data.interestedCountry),
     interestedCourse: emptyToNull(parsed.data.interestedCourse),
@@ -112,6 +141,15 @@ export async function createLead(formData: FormData): Promise<MutationResult> {
   });
 
   await addActivity({ organizationId: user.organizationId, leadId, actorId: user.id, type: "created", title: "Lead created", description: "Student inquiry was added to LeadRack." });
+  await queueStudentPipelineNotification({
+    organizationId: user.organizationId,
+    organizationName: user.organizationName,
+    leadId,
+    leadName: parsed.data.fullName,
+    stageId: parsed.data.stageId,
+    recipientEmail: parsed.data.email,
+    type: "pipeline_started",
+  });
 
   if (parsed.data.assignedToId) {
     await addActivity({ organizationId: user.organizationId, leadId, actorId: user.id, type: "assigned", title: "Assigned to counselor" });
@@ -126,7 +164,7 @@ export async function createLead(formData: FormData): Promise<MutationResult> {
     });
   }
 
-  if (nextFollowUpAt && parsed.data.followUpType) {
+  if (nextFollowUpAt) {
     await db.insert(followUps).values({
       id: id("follow"),
       organizationId: user.organizationId,
@@ -134,7 +172,7 @@ export async function createLead(formData: FormData): Promise<MutationResult> {
       assignedToId: emptyToNull(parsed.data.assignedToId) || user.id,
       createdById: user.id,
       title: parsed.data.followUpTitle || "Initial follow-up",
-      type: parsed.data.followUpType,
+      type: "call",
       status: "pending",
       dueAt: nextFollowUpAt,
       notes: "Created with lead.",
@@ -174,7 +212,6 @@ export async function updateLead(leadId: string, formData: FormData): Promise<Mu
       stageId: parsed.data.stageId,
       assignedToId: emptyToNull(parsed.data.assignedToId),
       priority: parsed.data.priority,
-      temperature: temperatureFromScore(score),
       leadScore: score,
       interestedCountry: emptyToNull(parsed.data.interestedCountry),
       interestedCourse: emptyToNull(parsed.data.interestedCourse),
@@ -198,6 +235,17 @@ export async function updateLead(leadId: string, formData: FormData): Promise<Mu
     .where(and(eq(leads.id, leadId), eq(leads.organizationId, user.organizationId)));
 
   await addActivity({ organizationId: user.organizationId, leadId, actorId: user.id, type: "updated", title: "Lead updated" });
+  if (existing.stageId !== parsed.data.stageId) {
+    await queueStudentPipelineNotification({
+      organizationId: user.organizationId,
+      organizationName: user.organizationName,
+      leadId,
+      leadName: parsed.data.fullName,
+      stageId: parsed.data.stageId,
+      recipientEmail: parsed.data.email || existing.email,
+      type: "pipeline_stage_changed",
+    });
+  }
   await audit({ organizationId: user.organizationId, actorId: user.id, action: "update", entityType: "lead", entityId: leadId });
   revalidatePath(`/app/leads/${leadId}`);
   revalidatePath("/app/leads");
@@ -250,7 +298,6 @@ export async function changeLeadStage(leadId: string, stageId: string, lostReaso
     .set({
       stageId,
       status,
-      temperature: temperatureFromScore(score),
       leadScore: score,
       convertedAt: stage.isWon ? new Date() : lead.convertedAt,
       lostAt: stage.isLost ? new Date() : lead.lostAt,
@@ -259,6 +306,15 @@ export async function changeLeadStage(leadId: string, stageId: string, lostReaso
     })
     .where(and(eq(leads.id, leadId), eq(leads.organizationId, user.organizationId)));
   await addActivity({ organizationId: user.organizationId, leadId, actorId: user.id, type: "stage_changed", title: `Moved to ${stage.name}` });
+  await queueStudentPipelineNotification({
+    organizationId: user.organizationId,
+    organizationName: user.organizationName,
+    leadId,
+    leadName: lead.fullName,
+    stageId,
+    recipientEmail: lead.email,
+    type: "pipeline_stage_changed",
+  });
   await audit({ organizationId: user.organizationId, actorId: user.id, action: "stage_change", entityType: "lead", entityId: leadId, metadata: { stageId } });
   revalidatePath("/app/pipeline");
   revalidatePath("/app/leads");

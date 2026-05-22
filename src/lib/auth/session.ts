@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { APP_ORGANIZATION_SLUG } from "@/lib/constants/organization";
 import { db } from "@/lib/db/client";
 import { memberships, organizations, users } from "@/lib/db/schema";
 import type { Role, SessionUser } from "@/types";
@@ -61,7 +62,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .innerJoin(organizations, eq(organizations.id, memberships.organizationId))
-      .where(and(eq(users.id, userId), eq(memberships.status, "active")));
+      .where(and(eq(users.id, userId), eq(memberships.status, "active"), eq(organizations.slug, APP_ORGANIZATION_SLUG)));
 
     const row = rows.find((item) => item.organizationId === preferredOrgId) || rows[0];
     if (!row) return null;

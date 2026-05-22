@@ -1,8 +1,8 @@
 "use server";
 
 import { db } from "@/lib/db/client";
-import { leadSources, leadStages } from "@/lib/db/schema";
-import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_STAGES } from "@/lib/constants/defaults";
+import { leadCountries, leadIntakes, leadSources, leadStages } from "@/lib/db/schema";
+import { COUNTRIES, DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_STAGES, INTAKES } from "@/lib/constants/defaults";
 import { id } from "@/lib/utils";
 
 export async function seedOrganizationDefaults(organizationId: string) {
@@ -27,6 +27,24 @@ export async function seedOrganizationDefaults(organizationId: string) {
       name,
       color,
       isDefault: true,
+      isActive: true,
+    })),
+  );
+
+  await db.insert(leadCountries).values(
+    COUNTRIES.map((name) => ({
+      id: id("country"),
+      organizationId,
+      name,
+      isActive: true,
+    })),
+  );
+
+  await db.insert(leadIntakes).values(
+    INTAKES.map((name) => ({
+      id: id("intake"),
+      organizationId,
+      name,
       isActive: true,
     })),
   );

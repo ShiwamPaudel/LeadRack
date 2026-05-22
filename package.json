@@ -13,7 +13,10 @@
     "db:apply": "tsx scripts/apply-migrations.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx drizzle/seed.ts"
+    "db:seed": "tsx drizzle/seed.ts",
+    "db:reset:asbhi": "tsx scripts/reset-asbhi-db.ts",
+    "db:user:create": "tsx scripts/create-asbhi-user.ts",
+    "db:user:password": "tsx scripts/set-asbhi-user-password.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

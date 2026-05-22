@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { requireRole } from "@/lib/auth/session";
 import { getTeam } from "@/server/queries/admin";
-import { disableUser, inviteOrCreateUser, updateUserRole } from "@/server/actions/admin";
+import { disableUser, inviteOrCreateUser } from "@/server/actions/admin";
 
 export default async function TeamPage() {
   const user = await requireRole(["owner", "admin"]);
@@ -41,16 +41,7 @@ export default async function TeamPage() {
                   <tr key={member.membershipId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="p-4"><div className="flex items-center gap-3"><UserAvatar name={member.name} url={member.avatarUrl} size="sm" /><div><p className="font-semibold">{member.name}</p><p className="text-xs text-slate-500">{member.email}</p></div></div></td>
                     <td className="p-4">
-                      <form
-                        action={async (formData) => {
-                          "use server";
-                          await updateUserRole(member.membershipId, formData);
-                        }}
-                      >
-                        <Select name="role" defaultValue={member.role} onChange={(event) => event.currentTarget.form?.requestSubmit()}>
-                          {["owner", "admin", "counselor", "viewer"].map((role) => <option key={role} value={role}>{role}</option>)}
-                        </Select>
-                      </form>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700 dark:bg-slate-800 dark:text-slate-200">{member.role}</span>
                     </td>
                     <td className="p-4">{member.leadCount || 0}</td>
                     <td className="p-4">{member.dueFollowUps || 0}</td>

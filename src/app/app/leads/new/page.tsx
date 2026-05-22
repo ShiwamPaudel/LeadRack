@@ -9,7 +9,7 @@ export default async function NewLeadPage() {
   return (
     <div>
       <PageHeader title="Add new lead" description="Capture a student inquiry, assign ownership, and schedule the next follow-up immediately." />
-      <LeadForm sources={options.sources} stages={options.stages} members={options.members} />
+      <LeadForm sources={options.sources} stages={options.stages} members={options.members} countries={options.countries} intakes={options.intakes} />
     </div>
   );
 }

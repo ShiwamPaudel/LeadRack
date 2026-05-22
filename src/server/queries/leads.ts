@@ -15,7 +15,6 @@ export type LeadListFilters = {
   stageId?: string;
   sourceId?: string;
   assignedToId?: string;
-  temperature?: string;
   priority?: string;
   page?: number;
   pageSize?: number;
@@ -26,12 +25,11 @@ function scopedLeadConditions(user: SessionUser, filters?: LeadListFilters) {
   if (!canManage(user.role) && user.role !== "viewer") conditions.push(eq(leads.assignedToId, user.id));
   if (filters?.search) {
     const term = `%${filters.search}%`;
-    conditions.push(or(like(leads.fullName, term), like(leads.phone, term), like(leads.email, term))!);
+    conditions.push(or(like(leads.fullName, term), like(leads.phone, term), like(leads.email, term), like(leads.interestedCountry, term), like(leads.interestedCourse, term), like(leads.city, term), like(leadSources.name, term), like(leadStages.name, term))!);
   }
   if (filters?.stageId) conditions.push(eq(leads.stageId, filters.stageId));
   if (filters?.sourceId) conditions.push(eq(leads.sourceId, filters.sourceId));
   if (filters?.assignedToId) conditions.push(eq(leads.assignedToId, filters.assignedToId));
-  if (filters?.temperature) conditions.push(eq(leads.temperature, filters.temperature as "cold" | "warm" | "hot"));
   if (filters?.priority) conditions.push(eq(leads.priority, filters.priority as "low" | "medium" | "high" | "urgent"));
   return conditions;
 }
@@ -51,7 +49,6 @@ export async function getLeads(user: SessionUser, filters: LeadListFilters = {})
       interestedCourse: leads.interestedCourse,
       interestedIntake: leads.interestedIntake,
       priority: leads.priority,
-      temperature: leads.temperature,
       leadScore: leads.leadScore,
       status: leads.status,
       nextFollowUpAt: leads.nextFollowUpAt,
@@ -76,7 +73,12 @@ export async function getLeads(user: SessionUser, filters: LeadListFilters = {})
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
-  const [{ total }] = await db.select({ total: count() }).from(leads).where(and(...conditions));
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(leads)
+    .innerJoin(leadSources, eq(leadSources.id, leads.sourceId))
+    .innerJoin(leadStages, eq(leadStages.id, leads.stageId))
+    .where(and(...conditions));
   return { rows, total, page, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)) };
 }
 

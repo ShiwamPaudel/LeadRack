@@ -11,18 +11,8 @@ export function PriorityBadge({ priority }: { priority: string }) {
   return <Badge className={cn("capitalize", palette(color))}>{priority}</Badge>;
 }
 
-export function TemperatureBadge({ temperature }: { temperature: string }) {
-  const color = temperature === "hot" ? "rose" : temperature === "warm" ? "amber" : "sky";
-  return <Badge className={cn("capitalize", palette(color))}>{temperature}</Badge>;
-}
-
-export function SourceBadge({ name, color }: { name: string; color?: string | null }) {
-  return (
-    <Badge className="border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color || "#64748b" }} />
-      {name}
-    </Badge>
-  );
+export function SourceBadge({ name }: { name: string; color?: string | null }) {
+  return <Badge className="border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{name}</Badge>;
 }
 
 export function StageBadge({ name, color }: { name: string; color?: string | null }) {

@@ -34,7 +34,6 @@ export async function getDashboardMetrics(user: SessionUser) {
       id: leads.id,
       createdAt: leads.createdAt,
       status: leads.status,
-      temperature: leads.temperature,
       nextFollowUpAt: leads.nextFollowUpAt,
       firstContactedAt: leads.firstContactedAt,
       sourceName: leadSources.name,
@@ -67,7 +66,6 @@ export async function getDashboardMetrics(user: SessionUser) {
 
   const bySource = aggregate(leadRows, "sourceName", "sourceColor");
   const byStage = aggregate(leadRows, "stageName", "stageColor");
-  const byTemperature = ["hot", "warm", "cold"].map((name) => ({ name, count: leadRows.filter((lead) => lead.temperature === name).length }));
   const monthly = monthlyTrend(leadRows);
 
   const followDone = await db.select().from(followUps).where(eq(followUps.organizationId, user.organizationId));
@@ -79,7 +77,6 @@ export async function getDashboardMetrics(user: SessionUser) {
       id: leads.id,
       fullName: leads.fullName,
       phone: leads.phone,
-      temperature: leads.temperature,
       priority: leads.priority,
       nextFollowUpAt: leads.nextFollowUpAt,
       stageName: leadStages.name,
@@ -99,7 +96,6 @@ export async function getDashboardMetrics(user: SessionUser) {
     newLeadsToday: todayLeads,
     followUpsDueToday: dueToday,
     overdueFollowUps: overdue,
-    hotLeads: leadRows.filter((lead) => lead.temperature === "hot").length,
     convertedLeads: converted,
     lostLeads: lost,
     conversionRate: percentage(converted, total),
@@ -107,7 +103,6 @@ export async function getDashboardMetrics(user: SessionUser) {
     leadsWithoutNextAction: noNextAction,
     bySource,
     byStage,
-    byTemperature,
     monthly,
     completionRate,
     counselorPerformance,

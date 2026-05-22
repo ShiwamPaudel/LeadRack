@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { followUps, leadSources, leadStages, leads, memberships, organizations, users } from "@/lib/db/schema";
+import { followUps, leadCountries, leadIntakes, leadSources, leadStages, leads, memberships, organizations, users } from "@/lib/db/schema";
 
 export async function getTeam(organizationId: string) {
   return db
@@ -44,7 +44,12 @@ export async function getSourcesWithStats(organizationId: string) {
 }
 
 export async function getSettingsData(organizationId: string) {
-  const [organization] = await db.select().from(organizations).where(eq(organizations.id, organizationId)).limit(1);
-  const stages = await db.select().from(leadStages).where(eq(leadStages.organizationId, organizationId)).orderBy(leadStages.position);
-  return { organization, stages };
+  const [organization, stages, countries, intakes] = await Promise.all([
+    db.select().from(organizations).where(eq(organizations.id, organizationId)).limit(1),
+    db.select().from(leadStages).where(eq(leadStages.organizationId, organizationId)).orderBy(leadStages.position),
+    db.select().from(leadCountries).where(eq(leadCountries.organizationId, organizationId)).orderBy(leadCountries.name),
+    db.select().from(leadIntakes).where(eq(leadIntakes.organizationId, organizationId)).orderBy(leadIntakes.name),
+  ]);
+  const sources = await getSourcesWithStats(organizationId);
+  return { organization: organization[0], stages, countries, intakes, sources };
 }

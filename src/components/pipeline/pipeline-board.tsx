@@ -8,7 +8,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { toast } from "sonner";
 import { Clock, Phone } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { PriorityBadge, SourceBadge, TemperatureBadge } from "@/components/shared/badges";
+import { PriorityBadge, SourceBadge } from "@/components/shared/badges";
 import { followUpLabel } from "@/lib/utils";
 import { changeLeadStage } from "@/server/actions/leads";
 
@@ -19,7 +19,6 @@ type LeadCard = {
   phone: string;
   interestedCountry: string | null;
   priority: string;
-  temperature: string;
   nextFollowUpAt: Date | null;
   sourceName: string;
   sourceColor: string;
@@ -87,7 +86,6 @@ function PipelineLeadCard({ lead }: { lead: LeadCard }) {
             <p className="truncate font-semibold">{lead.fullName}</p>
             <p className="mt-1 flex items-center gap-1 text-sm text-slate-500"><Phone className="h-3 w-3" />{lead.phone}</p>
           </div>
-          <TemperatureBadge temperature={lead.temperature} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <PriorityBadge priority={lead.priority} />

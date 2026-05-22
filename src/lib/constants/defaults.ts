@@ -7,7 +7,6 @@ export const DEFAULT_LEAD_STAGES = [
   { name: "Counseling Scheduled", key: "counseling_scheduled", color: "#8b5cf6" },
   { name: "Counseling Done", key: "counseling_done", color: "#14b8a6" },
   { name: "Follow-up Required", key: "follow_up_required", color: "#f59e0b" },
-  { name: "Hot Lead", key: "hot_lead", color: "#f97316" },
   { name: "Application Started", key: "application_started", color: "#2563eb" },
   { name: "Converted", key: "converted", color: "#10b981", isWon: true },
   { name: "Lost", key: "lost", color: "#e11d48", isLost: true },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/shared/theme-provider";
+import { APP_ORGANIZATION_NAME } from "@/lib/constants/organization";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LeadRack | Never miss a student follow-up again",
-  description: "Student lead tracking and follow-up CRM for education consultancies.",
+  title: `${APP_ORGANIZATION_NAME} | Lead Management Portal`,
+  description: "Student inquiry, counseling, follow-up, and conversion workspace for Asbhi International Education Consultancy.",
 };
 
 export default function RootLayout({

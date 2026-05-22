@@ -3,7 +3,7 @@ import { CalendarPlus, Clock, MapPin, MessageSquare, Phone, UserRound } from "lu
 import { LeadForm } from "@/components/leads/lead-form";
 import { LeadQuickActions } from "@/components/leads/lead-actions";
 import { PageHeader } from "@/components/shared/page-header";
-import { PriorityBadge, SourceBadge, StageBadge, TemperatureBadge, LeadStatusBadge } from "@/components/shared/badges";
+import { PriorityBadge, SourceBadge, StageBadge, LeadStatusBadge } from "@/components/shared/badges";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,7 +53,6 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <div className="flex flex-wrap gap-2">
-                    <TemperatureBadge temperature={lead.temperature} />
                     <PriorityBadge priority={lead.priority} />
                     <LeadStatusBadge status={lead.status} />
                     <StageBadge name={data.stageName} color={data.stageColor} />
@@ -79,7 +78,11 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               { value: "timeline", label: "Timeline", content: <Timeline rows={data.activities} /> },
               { value: "notes", label: "Notes", content: <Notes leadId={lead.id} rows={data.notes} /> },
               { value: "followups", label: "Follow-ups", content: <FollowUps leadId={lead.id} rows={data.followUps} /> },
-              { value: "details", label: "Edit details", content: <LeadForm sources={options.sources} stages={options.stages} members={options.members} lead={formLead} /> },
+              {
+                value: "details",
+                label: "Edit details",
+                content: <LeadForm sources={options.sources} stages={options.stages} members={options.members} countries={options.countries} intakes={options.intakes} lead={formLead} />,
+              },
             ]}
           />
         </div>

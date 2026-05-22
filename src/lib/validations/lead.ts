@@ -10,7 +10,6 @@ export const leadSchema = z
     stageId: z.string().min(1, "Stage is required"),
     assignedToId: z.string().optional(),
     priority: z.enum(["low", "medium", "high", "urgent"]),
-    temperature: z.enum(["cold", "warm", "hot"]),
     interestedCountry: z.string().optional(),
     interestedCourse: z.string().optional(),
     interestedIntake: z.string().optional(),
@@ -26,15 +25,11 @@ export const leadSchema = z
     status: z.enum(["active", "converted", "lost", "dormant"]).default("active"),
     lostReason: z.string().optional(),
     nextFollowUpAt: z.string().optional(),
-    followUpType: z.enum(["call", "whatsapp", "email", "sms", "meeting", "office_visit", "other"]).optional(),
     followUpTitle: z.string().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.status === "lost" && !value.lostReason) {
       ctx.addIssue({ code: "custom", path: ["lostReason"], message: "Lost reason is required" });
-    }
-    if (value.followUpType && !value.nextFollowUpAt) {
-      ctx.addIssue({ code: "custom", path: ["nextFollowUpAt"], message: "Due date is required when scheduling a follow-up" });
     }
   });
 

@@ -16,7 +16,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       stageId: params.stageId,
       sourceId: params.sourceId,
       assignedToId: params.assignedToId,
-      temperature: params.temperature,
       priority: params.priority,
       page: Number(params.page || 1),
     }),

@@ -89,6 +89,40 @@ export const leadStages = sqliteTable(
   }),
 );
 
+export const leadCountries = sqliteTable(
+  "lead_countries",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => ({
+    orgNameIdx: uniqueIndex("lead_countries_org_name_idx").on(table.organizationId, table.name),
+    orgIdx: index("lead_countries_org_idx").on(table.organizationId),
+  }),
+);
+
+export const leadIntakes = sqliteTable(
+  "lead_intakes",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    countryId: text("country_id").references(() => leadCountries.id, { onDelete: "set null" }),
+    isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => ({
+    orgNameIdx: uniqueIndex("lead_intakes_org_name_idx").on(table.organizationId, table.name),
+    orgIdx: index("lead_intakes_org_idx").on(table.organizationId),
+    countryIdx: index("lead_intakes_country_idx").on(table.countryId),
+  }),
+);
+
 export const leads = sqliteTable(
   "leads",
   {
@@ -134,6 +168,29 @@ export const leads = sqliteTable(
     orgNextFollowUpIdx: index("leads_org_next_follow_up_idx").on(table.organizationId, table.nextFollowUpAt),
     duplicatePhoneIdx: index("leads_org_phone_idx").on(table.organizationId, table.phone),
     duplicateEmailIdx: index("leads_org_email_idx").on(table.organizationId, table.email),
+  }),
+);
+
+export const studentNotifications = sqliteTable(
+  "student_notifications",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+    leadId: text("lead_id").notNull().references(() => leads.id, { onDelete: "cascade" }),
+    stageId: text("stage_id").references(() => leadStages.id, { onDelete: "set null" }),
+    type: text("type").notNull(),
+    channel: text("channel").notNull().default("email"),
+    recipientEmail: text("recipient_email").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    status: text("status", { enum: ["queued", "sent", "failed", "cancelled"] }).notNull().default("queued"),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => ({
+    orgStatusIdx: index("student_notifications_org_status_idx").on(table.organizationId, table.status),
+    leadIdx: index("student_notifications_lead_idx").on(table.leadId),
   }),
 );
 
@@ -276,6 +333,9 @@ export type Membership = typeof memberships.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type LeadSource = typeof leadSources.$inferSelect;
 export type LeadStage = typeof leadStages.$inferSelect;
+export type LeadCountry = typeof leadCountries.$inferSelect;
+export type LeadIntake = typeof leadIntakes.$inferSelect;
 export type FollowUp = typeof followUps.$inferSelect;
 export type LeadNote = typeof leadNotes.$inferSelect;
 export type LeadActivity = typeof leadActivities.$inferSelect;
+export type StudentNotification = typeof studentNotifications.$inferSelect;

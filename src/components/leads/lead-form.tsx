@@ -8,23 +8,27 @@ import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
-import { COUNTRIES, FOLLOW_UP_TYPES, INTAKES } from "@/lib/constants/defaults";
 import { leadSchema } from "@/lib/validations/lead";
 import { createLead, updateLead } from "@/server/actions/leads";
 import type { z } from "zod";
 
 type LeadFormValues = z.infer<typeof leadSchema>;
 type Option = { id: string; name: string; role?: string };
+type IntakeOption = Option & { countryId?: string | null };
 
 export function LeadForm({
   sources,
   stages,
   members,
+  countries,
+  intakes,
   lead,
 }: {
   sources: Option[];
   stages: Option[];
   members: Option[];
+  countries: Option[];
+  intakes: IntakeOption[];
   lead?: Partial<LeadFormValues> & { id: string };
 }) {
   const [pending, startTransition] = useTransition();
@@ -39,7 +43,6 @@ export function LeadForm({
       stageId: lead?.stageId || stages[0]?.id || "",
       assignedToId: lead?.assignedToId || "",
       priority: lead?.priority || "medium",
-      temperature: lead?.temperature || "warm",
       interestedCountry: lead?.interestedCountry || "",
       interestedCourse: lead?.interestedCourse || "",
       interestedIntake: lead?.interestedIntake || "",
@@ -55,7 +58,6 @@ export function LeadForm({
       status: lead?.status || "active",
       lostReason: lead?.lostReason || "",
       nextFollowUpAt: lead?.nextFollowUpAt || "",
-      followUpType: undefined,
       followUpTitle: "",
     },
   });
@@ -115,8 +117,8 @@ export function LeadForm({
             <Field label="Interested country">
               <Select {...form.register("interestedCountry")}>
                 <option value="">Select country</option>
-                {COUNTRIES.map((country) => (
-                  <option key={country}>{country}</option>
+                {countries.map((country) => (
+                  <option key={country.id} value={country.name}>{country.name}</option>
                 ))}
               </Select>
             </Field>
@@ -126,8 +128,8 @@ export function LeadForm({
             <Field label="Interested intake">
               <Select {...form.register("interestedIntake")}>
                 <option value="">Select intake</option>
-                {INTAKES.map((intake) => (
-                  <option key={intake}>{intake}</option>
+                {intakes.map((intake) => (
+                  <option key={intake.id} value={intake.name}>{intake.name}</option>
                 ))}
               </Select>
             </Field>
@@ -175,18 +177,11 @@ export function LeadForm({
                 ))}
               </Select>
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Priority">
-                <Select {...form.register("priority")}>
-                  {["low", "medium", "high", "urgent"].map((item) => <option key={item} value={item}>{item}</option>)}
-                </Select>
-              </Field>
-              <Field label="Temperature">
-                <Select {...form.register("temperature")}>
-                  {["cold", "warm", "hot"].map((item) => <option key={item} value={item}>{item}</option>)}
-                </Select>
-              </Field>
-            </div>
+            <Field label="Priority">
+              <Select {...form.register("priority")}>
+                {["low", "medium", "high", "urgent"].map((item) => <option key={item} value={item}>{item}</option>)}
+              </Select>
+            </Field>
             <Field label="Status">
               <Select {...form.register("status")}>
                 {["active", "converted", "lost", "dormant"].map((item) => <option key={item} value={item}>{item}</option>)}
@@ -205,14 +200,6 @@ export function LeadForm({
           <CardContent className="space-y-4">
             <Field label="Next follow-up">
               <Input {...form.register("nextFollowUpAt")} type="datetime-local" />
-            </Field>
-            <Field label="Follow-up type">
-              <Select {...form.register("followUpType")}>
-                <option value="">No task</option>
-                {FOLLOW_UP_TYPES.map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </Select>
             </Field>
             <Field label="Follow-up title">
               <Input {...form.register("followUpTitle")} placeholder="Call about documents" />

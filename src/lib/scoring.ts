@@ -14,7 +14,6 @@ export function calculateLeadScore(lead: ScoringLead) {
   if (lead.interestedCourse) score += 10;
   if (lead.phone || lead.email) score += 10;
   if (lead.stageKey === "counseling_done") score += 15;
-  if (lead.temperature === "hot" || lead.stageKey === "hot_lead") score += 20;
   if (lead.nextFollowUpAt) score += 10;
 
   if (lead.lastContactedAt) {
@@ -28,10 +27,4 @@ export function calculateLeadScore(lead: ScoringLead) {
   if (lead.status === "converted") score = Math.max(score, 90);
 
   return Math.max(0, Math.min(100, score));
-}
-
-export function temperatureFromScore(score: number) {
-  if (score >= 80) return "hot";
-  if (score >= 50) return "warm";
-  return "cold";
 }

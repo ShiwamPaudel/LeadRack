@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { AlertTriangle, BellRing, Flame, Gauge, Target, Timer, TrendingUp, UserPlus, UsersRound } from "lucide-react";
-import { BarMetricChart, PieMetricChart, TrendChart } from "@/components/analytics/charts";
+import { AlertTriangle, BellRing, Gauge, Target, Timer, TrendingUp, UserPlus, UsersRound } from "lucide-react";
+import { BarMetricChart, TrendChart } from "@/components/analytics/charts";
 import { ChartCard } from "@/components/dashboard/chart-card";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/shared/page-header";
-import { PriorityBadge, TemperatureBadge } from "@/components/shared/badges";
+import { PriorityBadge } from "@/components/shared/badges";
 import { formatDateTime } from "@/lib/utils";
 import { requireUser } from "@/lib/auth/session";
 import { getDashboardMetrics } from "@/server/queries/dashboard";
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
     <div>
       <PageHeader
         title={counselorMode ? "My work queue" : "Dashboard"}
-        description={counselorMode ? "Who to call today, which students are overdue, and which hot leads need attention." : "Track lead volume, follow-up discipline, conversion health, and counselor performance."}
+        description={counselorMode ? "Who to call today, which students are overdue, and which leads need attention." : "Track lead volume, follow-up discipline, conversion health, and counselor performance."}
         action={
           <Link href="/app/leads/new">
             <Button>
@@ -35,18 +35,14 @@ export default async function DashboardPage() {
         <StatCard title="Follow-ups due today" value={metrics.followUpsDueToday} icon={BellRing} tone="amber" />
         <StatCard title="Overdue follow-ups" value={metrics.overdueFollowUps} icon={AlertTriangle} tone="rose" />
         <StatCard title="Conversion rate" value={`${Math.round(metrics.conversionRate)}%`} icon={Target} tone="emerald" />
-        <StatCard title="Hot leads" value={metrics.hotLeads} icon={Flame} tone="rose" />
         <StatCard title="New leads today" value={metrics.newLeadsToday} icon={TrendingUp} tone="indigo" />
         <StatCard title="Avg first response" value={`${metrics.averageFirstResponseTime.toFixed(1)}h`} icon={Timer} tone="slate" />
         <StatCard title="No next action" value={metrics.leadsWithoutNextAction} icon={Gauge} tone="amber" />
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-[1.4fr_0.8fr]">
+      <div className="mt-6 grid gap-4">
         <ChartCard title="Monthly lead trend" description="Leads and conversions by month.">
           <TrendChart data={metrics.monthly} />
-        </ChartCard>
-        <ChartCard title="Lead temperature" description="Hot, warm, and cold lead distribution.">
-          <PieMetricChart data={metrics.byTemperature} />
         </ChartCard>
       </div>
 
@@ -72,7 +68,6 @@ export default async function DashboardPage() {
                   <p className="text-sm text-slate-500">{lead.phone} · {lead.stageName}</p>
                 </div>
                 <div className="hidden items-center gap-2 sm:flex">
-                  <TemperatureBadge temperature={lead.temperature} />
                   <PriorityBadge priority={lead.priority} />
                 </div>
               </Link>

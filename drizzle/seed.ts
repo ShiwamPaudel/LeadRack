@@ -4,8 +4,9 @@ import { sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { config } from "dotenv";
 import * as schema from "./schema";
-import { DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_STAGES, INTAKES } from "../src/lib/constants/defaults";
-import { calculateLeadScore, temperatureFromScore } from "../src/lib/scoring";
+import { COUNTRIES, DEFAULT_LEAD_SOURCES, DEFAULT_LEAD_STAGES, INTAKES } from "../src/lib/constants/defaults";
+import { APP_ORGANIZATION_LOGO_URL, APP_ORGANIZATION_NAME, APP_ORGANIZATION_SLUG } from "../src/lib/constants/organization";
+import { calculateLeadScore } from "../src/lib/scoring";
 
 config({ path: ".env.local" });
 config({ path: ".env" });
@@ -16,7 +17,6 @@ const client = createClient({
 });
 const db = drizzle(client, { schema });
 
-const countries = ["Australia", "Canada", "UK", "USA", "Japan", "South Korea", "Denmark", "New Zealand"];
 const courses = ["Bachelor of IT", "MBA", "Nursing", "Hospitality Management", "Data Science", "Cybersecurity", "Business Analytics", "Public Health"];
 const cities = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Biratnagar", "Butwal", "Dharan", "Chitwan", "Hetauda"];
 const firstNames = ["Aarav", "Sushmita", "Nisha", "Bikash", "Pratik", "Asmita", "Rojina", "Sagar", "Anisha", "Bibek", "Sandhya", "Nabin", "Kritika", "Manish", "Prabin", "Ritika", "Aayush", "Samjhana", "Roshan", "Milan"];
@@ -40,7 +40,24 @@ function daysFromNow(days: number, hour = 10) {
 
 async function main() {
   await db.run(sql`PRAGMA foreign_keys = OFF`);
-  for (const table of ["audit_logs", "notifications", "lead_tags", "tags", "lead_activities", "lead_notes", "follow_ups", "leads", "lead_stages", "lead_sources", "memberships", "organizations", "users"]) {
+  for (const table of [
+    "audit_logs",
+    "notifications",
+    "lead_tags",
+    "tags",
+    "lead_activities",
+    "lead_notes",
+    "follow_ups",
+    "student_notifications",
+    "leads",
+    "lead_intakes",
+    "lead_countries",
+    "lead_stages",
+    "lead_sources",
+    "memberships",
+    "organizations",
+    "users",
+  ]) {
     await db.run(sql.raw(`DELETE FROM ${table}`));
   }
   await db.run(sql`PRAGMA foreign_keys = ON`);
@@ -48,8 +65,9 @@ async function main() {
   const organizationId = "org_demo";
   await db.insert(schema.organizations).values({
     id: organizationId,
-    name: "Kathmandu Global Education",
-    slug: "kathmandu-global-education",
+    name: APP_ORGANIZATION_NAME,
+    slug: APP_ORGANIZATION_SLUG,
+    logoUrl: APP_ORGANIZATION_LOGO_URL,
     timezone: "Asia/Kathmandu",
     plan: "growth",
   });
@@ -90,6 +108,22 @@ async function main() {
   }));
   await db.insert(schema.leadStages).values(stages);
   await db.insert(schema.leadSources).values(sources);
+  await db.insert(schema.leadCountries).values(
+    COUNTRIES.map((name) => ({
+      id: `country_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+      organizationId,
+      name,
+      isActive: true,
+    })),
+  );
+  await db.insert(schema.leadIntakes).values(
+    INTAKES.map((name) => ({
+      id: `intake_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+      organizationId,
+      name,
+      isActive: true,
+    })),
+  );
 
   const counselors = team.filter((member) => member[3] === "counselor").map((member) => member[0]);
   const leadCount = 120;
@@ -103,16 +137,14 @@ async function main() {
     const hasFollowUp = status === "active" && Math.random() > 0.18;
     const dueOffset = index % 9 === 0 ? -Math.floor(Math.random() * 5) - 1 : index % 5 === 0 ? 0 : Math.floor(Math.random() * 14) + 1;
     const nextFollowUpAt = hasFollowUp ? daysFromNow(dueOffset, 10 + (index % 7)) : null;
-    const baseTemperature = stage.key === "hot_lead" ? "hot" : Math.random() > 0.72 ? "hot" : Math.random() > 0.35 ? "warm" : "cold";
     const partial = {
       phone: `+97798${String(10000000 + index * 9173).slice(0, 8)}`,
       email: `${fullName.toLowerCase().replace(/\s+/g, ".")}${index}@example.com`,
-      interestedCountry: pick(countries),
+      interestedCountry: pick(COUNTRIES as unknown as string[]),
       interestedCourse: pick(courses),
       interestedIntake: pick(INTAKES as unknown as string[]),
       status,
       stageKey: stage.key,
-      temperature: baseTemperature as "cold" | "warm" | "hot",
       nextFollowUpAt,
       lastContactedAt: Math.random() > 0.25 ? daysFromNow(-Math.floor(Math.random() * 12), 13) : null,
       hasOverdueFollowUp: Boolean(nextFollowUpAt && nextFollowUpAt < new Date()),
@@ -130,7 +162,6 @@ async function main() {
       stageId: stage.id,
       assignedToId,
       priority: index % 13 === 0 ? "urgent" : index % 5 === 0 ? "high" : index % 4 === 0 ? "low" : "medium",
-      temperature: temperatureFromScore(score),
       leadScore: score,
       interestedCountry: partial.interestedCountry,
       interestedCourse: partial.interestedCourse,
@@ -227,7 +258,7 @@ async function main() {
     })),
   );
 
-  console.log("LeadRack demo database seeded.");
+  console.log(`${APP_ORGANIZATION_NAME} database seeded.`);
   console.log("Owner: owner@demo.com / Password@123");
   console.log("Admin: admin@demo.com / Password@123");
   console.log("Counselor: sanjay@demo.com / Password@123");

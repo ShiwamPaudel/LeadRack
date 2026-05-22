@@ -16,28 +16,25 @@ export function LoginForm() {
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Welcome back</CardTitle>
-        <CardDescription>Sign in to keep every student follow-up on track.</CardDescription>
+        <CardDescription>Sign in to the Asbhi student lead workspace.</CardDescription>
       </CardHeader>
       <CardContent>
         <form action={action} className="space-y-4">
           {!state.ok && <div className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-950 dark:text-rose-300">{state.message}</div>}
           <Field icon={<Mail className="h-4 w-4" />} label="Email">
-            <Input name="email" type="email" autoComplete="email" placeholder="owner@demo.com" required />
+            <Input name="email" type="email" autoComplete="email" required />
           </Field>
           <Field icon={<Lock className="h-4 w-4" />} label="Password">
-            <Input name="password" type="password" autoComplete="current-password" placeholder="Password@123" required />
+            <Input name="password" type="password" autoComplete="current-password" required />
           </Field>
           <Button className="w-full" disabled={pending}>
             {pending ? "Signing in..." : "Sign in"}
             <ArrowRight className="h-4 w-4" />
           </Button>
         </form>
-        <div className="mt-4 flex items-center justify-between text-sm">
+        <div className="mt-4 text-sm">
           <Link href="/forgot-password" className="text-slate-500 hover:text-indigo-600">
             Forgot password?
-          </Link>
-          <Link href="/register" className="font-semibold text-indigo-600 hover:text-indigo-700">
-            Create workspace
           </Link>
         </div>
       </CardContent>

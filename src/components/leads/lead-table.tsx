@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, flexRender, type ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, Download, Eye, Trash2 } from "lucide-react";
+import { ArrowUpDown, Eye, Trash2 } from "lucide-react";
 import { useMemo, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { SearchInput } from "@/components/shared/search-input";
-import { PriorityBadge, SourceBadge, TemperatureBadge } from "@/components/shared/badges";
+import { PriorityBadge, SourceBadge } from "@/components/shared/badges";
 import { formatDate, followUpLabel } from "@/lib/utils";
 import { bulkDeleteLeads, changeLeadStage } from "@/server/actions/leads";
 
@@ -22,7 +22,6 @@ type LeadRow = {
   interestedCountry: string | null;
   interestedIntake: string | null;
   priority: string;
-  temperature: string;
   leadScore: number;
   nextFollowUpAt: Date | null;
   lastContactedAt: Date | null;
@@ -107,7 +106,6 @@ export function LeadTable({
           </Select>
         ),
       },
-      { accessorKey: "temperature", header: "Temp", cell: ({ row }) => <TemperatureBadge temperature={row.original.temperature} /> },
       { accessorKey: "priority", header: "Priority", cell: ({ row }) => <PriorityBadge priority={row.original.priority} /> },
       { accessorKey: "nextFollowUpAt", header: "Next follow-up", cell: ({ row }) => <span className={!row.original.nextFollowUpAt ? "font-semibold text-amber-600" : ""}>{followUpLabel(row.original.nextFollowUpAt)}</span> },
       { accessorKey: "lastContactedAt", header: "Last contacted", cell: ({ row }) => formatDate(row.original.lastContactedAt) },
@@ -149,7 +147,7 @@ export function LeadTable({
   return (
     <div className="space-y-4">
       <Card className="p-4">
-        <div className="grid gap-3 lg:grid-cols-[1.2fr_repeat(5,minmax(0,1fr))_auto]">
+        <div className="grid gap-3 lg:grid-cols-[1.2fr_repeat(4,minmax(0,1fr))]">
           <SearchInput defaultValue={params.get("search") || ""} placeholder="Search name, phone, email" onKeyDown={(event) => event.key === "Enter" && setParam("search", event.currentTarget.value)} />
           <Select defaultValue={params.get("stageId") || ""} onChange={(event) => setParam("stageId", event.target.value)}>
             <option value="">All stages</option>
@@ -163,12 +161,6 @@ export function LeadTable({
             <option value="">All counselors</option>
             {members.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
           </Select>
-          <Select defaultValue={params.get("temperature") || ""} onChange={(event) => setParam("temperature", event.target.value)}>
-            <option value="">Any temp</option>
-            <option value="hot">Hot</option>
-            <option value="warm">Warm</option>
-            <option value="cold">Cold</option>
-          </Select>
           <Select defaultValue={params.get("priority") || ""} onChange={(event) => setParam("priority", event.target.value)}>
             <option value="">Any priority</option>
             <option value="urgent">Urgent</option>
@@ -176,12 +168,6 @@ export function LeadTable({
             <option value="medium">Medium</option>
             <option value="low">Low</option>
           </Select>
-          <a href="/api/export/leads">
-            <Button variant="outline" type="button">
-              <Download className="h-4 w-4" />
-              CSV
-            </Button>
-          </a>
         </div>
       </Card>
 

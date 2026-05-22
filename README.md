@@ -1,6 +1,6 @@
-# LeadRack
+# Asbhi Lead Management Portal
 
-LeadRack is a student lead tracking and follow-up CRM for education consultancies, study abroad consultancies, visa consultancies, and admission counseling teams.
+This app is configured for Asbhi International Education Consultancy Pvt. Ltd. It uses the LeadRack student lead tracking and follow-up CRM foundation for education consultancies, study abroad consultancies, visa consultancies, and admission counseling teams.
 
 **Positioning:** Never miss a student follow-up again.
 
@@ -16,18 +16,21 @@ LeadRack is a student lead tracking and follow-up CRM for education consultancie
 
 ## Features
 
-- Public marketing landing page
-- Credentials login, organization registration, protected app routes
-- Multi-tenant organization scoping across leads, sources, stages, follow-ups, notes, activities, notifications, and audit logs
+- Asbhi-branded login as the default page
+- Preserved LeadRack product detail page at `/product`
+- Credentials login and protected app routes
+- Organization scoping across leads, sources, stages, follow-ups, notes, activities, notifications, and audit logs
 - Roles: Owner, Admin, Counselor, Viewer
 - Dashboard KPIs, source/stage charts, counselor leaderboard, work queues
-- Lead table with search, filters, sorting, pagination, CSV export, quick stage updates
+- Lead table with search, filters, sorting, pagination, and quick stage updates
 - Add/edit lead form with Zod validation and duplicate detection
 - CRM-style lead profile with overview, timeline, notes, follow-ups, details, conversion/loss actions
 - Drag-and-drop pipeline board backed by database updates
 - Follow-up center with due today, overdue, upcoming, completed, and no-next-action queues
-- Analytics for acquisition, source performance, counselor performance, funnel, follow-up discipline, lost reasons
-- Team, sources, settings, stages, import/export
+- Analytics for acquisition, source performance, country visa success rates, counselor performance, funnel, follow-up discipline, lost reasons
+- Team, sources, settings, stages, country and intake configuration
+- Admin country audit CSV export from analytics
+- Student pipeline email-notification outbox prepared for future provider integration
 - Demo seed data with realistic Nepali consultancy examples
 
 ## Local Setup
@@ -36,7 +39,7 @@ LeadRack is a student lead tracking and follow-up CRM for education consultancie
 npm install
 cp .env.example .env
 npm run db:push
-npm run db:seed
+npm run db:reset:asbhi -- --confirm-reset
 npm run dev
 ```
 
@@ -63,15 +66,31 @@ npm run db:apply
 npm run db:push
 npm run db:studio
 npm run db:seed
+npm run db:reset:asbhi -- --confirm-reset
 ```
 
 `db:apply` loads `.env.local` and applies generated SQL migrations directly through the libSQL client. Use it when targeting Turso from local development. `db:push` is convenient for local setup, but depending on your Drizzle CLI version it may not load `.env.local` unless the config loads dotenv.
 
-## Demo Credentials
+For a fresh Asbhi production/Turso setup, run `npm run db:apply` first, then `npm run db:reset:asbhi -- --confirm-reset`. The reset command deletes all users, memberships, leads, follow-ups, notes, activities, notifications, tags, sources, stages, countries, intakes, and organizations, then recreates only the Asbhi organization with default lead stages, sources, countries, and intakes. Do not run it after real leads have been entered.
 
-- Owner: `owner@demo.com` / `Password@123`
-- Admin: `admin@demo.com` / `Password@123`
-- Counselor: `sanjay@demo.com` / `Password@123`
+## User Provisioning
+
+Public self-registration is disabled. Users should be created directly in Turso and attached to the Asbhi organization membership.
+
+You can also create or update users from the command line without manually generating password hashes:
+
+```bash
+npm run db:user:create -- --name "Admin User" --email admin@asbhi.edu.np --role owner
+npm run db:user:create -- --name "Counselor User" --email counselor@asbhi.edu.np --role counselor
+npm run db:user:password -- --email admin@asbhi.edu.np --password "NewPassword@123"
+```
+
+Roles:
+
+- `owner`: full access, including settings and team management
+- `admin`: full operational access, including settings and team management
+- `counselor`: sees and works on assigned leads/follow-ups
+- `viewer`: read-only dashboard/reporting access
 
 ## Vercel + Turso Deployment
 
